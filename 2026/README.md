@@ -30,6 +30,7 @@ One map a day about Europe, each built around a clear finding.
 - [Day 26, Water: Rome gets more rain than London, on far fewer days](#day-26-water)
 - [Day 27, New tool: If GDP drew the map of Europe...](#day-27-new-tool)
 - [Day 28, Senses: Feeling: 80 million people in Europe now get a month of nights above 20°C](#day-28-senses-feeling)
+- [Day 29, Raster: Europe is 47% trees and only 1% built-up](#day-29-raster)
 - [Data sources and licenses](#data-sources-and-licenses)
 - [How to recreate the maps](#how-to-recreate-the-maps)
 
@@ -1188,13 +1189,54 @@ In Barcelona's cell, they went from 26 a year to 75. The figures are in [`people
 
 ---
 
+## Day 29: Raster
+
+![Europe is 47% trees and only 1% built-up](day29_raster/day29_landcover.png)
+
+### What it shows
+
+What covers Europe's land, read from a satellite map with 10 m pixels. Trees cover 47% of it, fields 24% and grass and pasture 22%. Buildings and roads cover 1.3%.
+
+The bars add, for each kind of land, the country where it covers the biggest share. Only countries with more than 10,000 km² of land count, so tiny states such as Malta (29% built-up) don't top the list on a handful of pixels. Iceland leads two kinds, so there are five countries:
+
+| Kind of land | Europe | Leader | Runner-up |
+| --- | ---: | --- | --- |
+| Trees | 47% | Finland, 84% | Slovenia, 77% |
+| Grass and pasture | 22% | Ireland, 84% | United Kingdom, 60% |
+| Fields | 24% | Moldova, 62% | Ukraine, 61% |
+| Shrubs, moss, wetland | 4% | Iceland, 21% | Norway, 15% |
+| Bare rock, sand, ice | 2% | Iceland, 37% | Norway, 19% |
+| Built-up | 1% | Netherlands, 10% | Belgium, 8% |
+
+The shares for all 39 countries in the ranking are in [`land_cover_shares.csv`](day29_raster/land_cover_shares.csv).
+
+### How it was made
+
+1. **Land cover:** ESA WorldCover 2021 v200, which sorts the world's land into 11 classes. Each 3° tile is a cloud-optimised GeoTIFF on Amazon S3 that also holds smaller copies of itself. The script reads the copy with one pixel for every 64 x 64, so a 10 m pixel about every 600 m, for all 296 tiles that touch Europe, the Arctic islands included.
+2. **Classes:** grouped into the seven on the map. Trees include mangroves. Shrubs, herbaceous wetland, and moss and lichen go together, and so do bare ground and snow and ice.
+3. **Europe and its countries:** Natural Earth 10m borders, with Crimea in Ukraine. Europe is the same as on Days 1, 6, 25 and 28: west of 60°E, plus Cyprus and Turkey west of the Bosphorus. Land outside it is drawn plain.
+4. **Shares:** each pixel counts for its area, which shrinks towards the pole. Lakes and rivers are left out, so a share is of dry land.
+5. **Map:** each pixel of the image takes the WorldCover pixel nearest its centre, so the colours mix the way the land does.
+6. **Checks:** the script stops if any part of Europe has no WorldCover data, or if the leaders or any figure in the title, text or bars no longer match.
+
+### Limitations
+
+- **A sample:** one pixel in 4,096 is enough for shares of whole countries, but they're estimates. Moldova leads Ukraine on fields by less than a point, so full resolution could swap them.
+- **Accuracy:** WorldCover's own check puts it right for 76.7% of pixels worldwide.
+- **One year:** the map shows 2021 only, so it says nothing about change.
+- **Iceland:** it has a bar but sits off the left edge of the map, which keeps the same frame as the other days.
+
+**Files:** [`extract_landcover.py`](day29_raster/extract_landcover.py) reads WorldCover and writes [`worldcover_64.npz`](day29_raster/worldcover_64.npz) (9 MB). [`day29_landcover.py`](day29_raster/day29_landcover.py) draws the map and the bars from it and writes the CSV.
+
+---
+
 ## Data sources and licenses
 
 | Dataset | Used for | Where it comes from | License |
 | --- | --- | --- | --- |
 | [GHS-UCDB R2024A V1.2](https://human-settlement.emergency.copernicus.eu/ghs_ucdb_2024.php) | Urban centres and population (Days 1, 2) | Downloaded from the JRC's open data site | CC BY 4.0 |
 | [GHS-POP R2023A](https://human-settlement.emergency.copernicus.eu/download.php) | Europe's total population (Day 1), people by location (Day 6), population ridgelines (Day 25), people with tropical nights (Day 28) | Downloaded from the JRC's open data site | CC BY 4.0 |
-| [Natural Earth](https://www.naturalearthdata.com/) | Land, seas and country boundaries (Days 1 to 28) | GitHub mirror of Natural Earth | Public domain |
+| [Natural Earth](https://www.naturalearthdata.com/) | Land, seas and country boundaries (Days 1 to 29) | GitHub mirror of Natural Earth | Public domain |
 | [OSRM](https://project-osrm.org/) on [OpenStreetMap](https://www.openstreetmap.org/copyright) | Driving times and routes (Day 2) | OSRM's free demo server | Data: ODbL, © OpenStreetMap contributors |
 | [List of busiest ports in Europe](https://en.wikipedia.org/wiki/List_of_busiest_ports_in_Europe) | Top 10 ports and TEU (Day 2) | Wikipedia, read in November 2026 | CC BY-SA |
 | [Eurostat](https://ec.europa.eu/eurostat/data/database) `tour_occ_nin3`, `demo_r_pjanaggr3` | Nights spent and residents (Day 3) | Eurostat's statistics API | Free reuse with credit to Eurostat |
@@ -1231,6 +1273,7 @@ In Barcelona's cell, they went from 26 a year to 75. The figures are in [`people
 | [IMF World Economic Outlook](https://www.imf.org/en/publications/weo) | GDP and population, 2025 (Day 27) | IMF DataMapper API | Free to use with attribution |
 | [European Central Bank](https://data.ecb.europa.eu/data/datasets/EXR/EXR.A.USD.EUR.SP00.A) | Dollar to euro rate, 2025 average (Day 27) | ECB Data Portal | Free to use with attribution |
 | [World Bank](https://data.worldbank.org/indicator/AG.LND.TOTL.K2) | Land area by country (Day 27) | World Bank API | CC BY 4.0 |
+| [ESA WorldCover 10 m 2021 v200](https://esa-worldcover.org/en) | Land cover (Day 29) | ESA's public bucket on Amazon S3 | CC BY 4.0. © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. Zanaga et al. (2022), doi:10.5281/zenodo.7254221 |
 
 **Citations**
 
@@ -1276,6 +1319,7 @@ python 2026/day25_is_this_a_map/day25_ridgelines.py
 python 2026/day26_water/day26_water.py
 python 2026/day27_new_tool/day27_popgrid.py
 python 2026/day28_feeling/day28_feeling.py
+python 2026/day29_raster/day29_landcover.py
 ```
 
 - **Day 1** takes about a minute and downloads about 50 MB. Recalculating Europe's total with `compute_europe_population.py` is optional and downloads about 475 MB.
@@ -1296,6 +1340,7 @@ python 2026/day28_feeling/day28_feeling.py
 - **Day 23** draws the map from `wineries_breweries.parquet` in its folder. To rebuild it from Overture, run `extract_places.py` first: it takes a few minutes.
 - **Day 24** draws the map from `power_lines.parquet` in its folder. To rebuild it from Overture, run `extract_grid.py` first: it takes a few minutes.
 - **Day 28** draws the map from `tropical_nights.npz` in its folder. To rebuild it, run `count_nights.py` first: it downloads 1.9 GB of E-OBS.
+- **Day 29** draws the map from `worldcover_64.npz` in its folder in about fifteen seconds. To rebuild it, run `extract_landcover.py` first: it reads 296 tiles from WorldCover's bucket and takes several minutes.
 
 ## License
 
